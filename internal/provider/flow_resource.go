@@ -39,6 +39,7 @@ type FlowResourceModel struct {
 	EventLimit             types.Int64  `tfsdk:"event_limit"`
 	AppInstallationMapping types.Map    `tfsdk:"app_installation_mapping"`
 	Blocks                 types.Map    `tfsdk:"blocks"`
+	EndpointURL            types.String `tfsdk:"endpoint_url"`
 }
 
 func (r *FlowResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -92,6 +93,13 @@ The easiest way to get started is to select a couple blocks through the Flows UI
 					AttrTypes: map[string]attr.Type{
 						"id": types.StringType,
 					},
+				},
+			},
+			"endpoint_url": schema.StringAttribute{
+				Description: "Base URL of the flow's HTTP Endpoint blocks. Append a block's path to get its URL.",
+				Computed:    true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 		},
@@ -167,6 +175,7 @@ func (r *FlowResource) Create(ctx context.Context, req resource.CreateRequest, r
 	data.Enabled = flowDetails.Enabled
 	data.Blocks = flowDetails.Blocks
 	data.EventLimit = flowDetails.EventLimit
+	data.EndpointURL = flowDetails.EndpointURL
 
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -207,10 +216,11 @@ type GetFlowRequest struct {
 }
 
 type GetFlowResponse struct {
-	Name       string                  `json:"name"`
-	Active     bool                    `json:"active"`
-	EventLimit *int64                  `json:"eventLimit"`
-	Blocks     map[string]GetFlowBlock `json:"blocks"`
+	Name        string                  `json:"name"`
+	Active      bool                    `json:"active"`
+	EventLimit  *int64                  `json:"eventLimit"`
+	EndpointURL *string                 `json:"endpointUrl"`
+	Blocks      map[string]GetFlowBlock `json:"blocks"`
 }
 
 type GetFlowBlock struct {
@@ -243,6 +253,7 @@ func (r *FlowResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	data.Enabled = flowDetails.Enabled
 	data.Blocks = flowDetails.Blocks
 	data.EventLimit = flowDetails.EventLimit
+	data.EndpointURL = flowDetails.EndpointURL
 
 	planResp, err := CallFlowsAPI[PlanChangesRequest, PlanChangesResponse](*r.providerData, "/provider/flows/plan_changes", PlanChangesRequest{
 		FlowID:                 data.Id.ValueString(),
@@ -438,6 +449,7 @@ func (r *FlowResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	data.Enabled = flowDetails.Enabled
 	data.EventLimit = flowDetails.EventLimit
 	data.Blocks = flowDetails.Blocks
+	data.EndpointURL = flowDetails.EndpointURL
 
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -478,6 +490,7 @@ func (r *FlowResource) ImportState(ctx context.Context, req resource.ImportState
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("enabled"), flowDetails.Enabled)...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("event_limit"), flowDetails.EventLimit)...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("blocks"), flowDetails.Blocks)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("endpoint_url"), flowDetails.EndpointURL)...)
 
 	// Export definition from backend
 	exportRes, err := CallFlowsAPI[ExportFlowDefinitionRequest, ExportFlowDefinitionResponse](*r.providerData, "/provider/flows/export_definition", ExportFlowDefinitionRequest{
@@ -505,13 +518,14 @@ func getAppInstallationMapping(m types.Map) map[string]string {
 }
 
 type flowDetailsResult struct {
-	Name       types.String
-	Enabled    types.Bool
-	EventLimit types.Int64
-	Blocks     types.Map
+	Name        types.String
+	Enabled     types.Bool
+	EventLimit  types.Int64
+	Blocks      types.Map
+	EndpointURL types.String
 }
 
-func (r *FlowResource) getFlowDetails(ctx context.Context, flowID string) (*flowDetailsResult, error) {
+func (r *FlowResource) getFlowDetails(_ context.Context, flowID string) (*flowDetailsResult, error) {
 	getFlowResp, err := CallFlowsAPI[GetFlowRequest, GetFlowResponse](*r.providerData, "/provider/flows/get", GetFlowRequest{
 		FlowID: flowID,
 	})
@@ -542,9 +556,10 @@ func (r *FlowResource) getFlowDetails(ctx context.Context, flowID string) (*flow
 	blocks, _ := types.MapValue(blockElementType, blockElements)
 
 	return &flowDetailsResult{
-		Name:       types.StringValue(getFlowResp.Name),
-		Enabled:    types.BoolValue(getFlowResp.Active),
-		EventLimit: types.Int64PointerValue(getFlowResp.EventLimit),
-		Blocks:     blocks,
+		Name:        types.StringValue(getFlowResp.Name),
+		Enabled:     types.BoolValue(getFlowResp.Active),
+		EventLimit:  types.Int64PointerValue(getFlowResp.EventLimit),
+		Blocks:      blocks,
+		EndpointURL: types.StringPointerValue(getFlowResp.EndpointURL),
 	}, nil
 }
