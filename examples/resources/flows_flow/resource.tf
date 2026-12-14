@@ -9,3 +9,8 @@ resource "flows_flow" "example" {
     my_app = "app-installation-id"
   }
 }
+
+# A block's URL is the flow's endpoint URL followed by the block's path.
+output "webhook_url" {
+  value = "${flows_flow.example.endpoint_url}/webhook"
+}
