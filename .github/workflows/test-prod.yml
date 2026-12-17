@@ -23,5 +23,9 @@ jobs:
           terraform_version: "1.13.4"
           terraform_wrapper: false
 
-      - name: Test with coverage (prod - just checking it will works, no env missing etc)
+      - name: Test with coverage
         run: go test -parallel 40 -timeout 30m -coverprofile=coverage.txt -coverpkg=./... ./...
+        env:
+          FLOWS_ENDPOINT: ${{ vars.PROD_FLOWS_ENDPOINT }}
+          FLOWS_TOKEN: ${{ secrets.PROD_FLOWS_TOKEN }}
+          FLOWS_TEST_PROJECT_ID: ${{ vars.PROD_FLOWS_TEST_PROJECT_ID }}
