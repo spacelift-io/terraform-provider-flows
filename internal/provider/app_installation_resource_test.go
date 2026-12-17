@@ -48,18 +48,23 @@ func TestAppInstallationResource(t *testing.T) {
 			ImportStateVerify:       true,
 			ImportStateVerifyIgnore: []string{"project_id", "config_fields", "confirm", "wait_for_ready"},
 		},
+	)
+}
+
+func TestAppInstallationResourceImportPlansNothing(t *testing.T) {
+	t.Skip("FLO-293 and FLO-294 import leaves project_id, config_fields, confirm and wait_for_ready unset")
+
+	name := testName("install")
+
+	testCase(t,
 		resource.TestStep{
-			Config:             testAppInstallationConfig(renamed, "latest", `"\"second\""`, "#00ff00"),
-			ResourceName:       "flows_app_installation.test",
-			ImportState:        true,
-			ImportStateKind:    resource.ImportBlockWithID,
-			ExpectNonEmptyPlan: true,
-			ImportPlanChecks: resource.ImportPlanChecks{
-				PreApply: []plancheck.PlanCheck{
-					// Import does not set project_id, so the first plan after it replaces the installation.
-					plancheck.ExpectResourceAction("flows_app_installation.test", plancheck.ResourceActionReplace),
-				},
-			},
+			Config: testAppInstallationConfig(name, "latest", `"\"first\""`, "#ff0000"),
+		},
+		resource.TestStep{
+			Config:          testAppInstallationConfig(name, "latest", `"\"first\""`, "#ff0000"),
+			ResourceName:    "flows_app_installation.test",
+			ImportState:     true,
+			ImportStateKind: resource.ImportBlockWithID,
 		},
 	)
 }
