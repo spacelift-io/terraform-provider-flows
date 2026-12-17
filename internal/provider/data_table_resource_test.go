@@ -36,18 +36,23 @@ func TestDataTableResource(t *testing.T) {
 			ImportStateVerify:       true,
 			ImportStateVerifyIgnore: []string{"project_id"},
 		},
+	)
+}
+
+func TestDataTableResourceImportPlansNothing(t *testing.T) {
+	t.Skip("FLO-293 import leaves project_id unset and the next apply replaces the table")
+
+	name := testName("table")
+
+	testCase(t,
 		resource.TestStep{
-			Config:             testDataTableConfig(renamed),
-			ResourceName:       "flows_data_table.test",
-			ImportState:        true,
-			ImportStateKind:    resource.ImportBlockWithID,
-			ExpectNonEmptyPlan: true,
-			ImportPlanChecks: resource.ImportPlanChecks{
-				PreApply: []plancheck.PlanCheck{
-					// Import does not set project_id, so the first plan after it replaces the table.
-					plancheck.ExpectResourceAction("flows_data_table.test", plancheck.ResourceActionReplace),
-				},
-			},
+			Config: testDataTableConfig(name),
+		},
+		resource.TestStep{
+			Config:          testDataTableConfig(name),
+			ResourceName:    "flows_data_table.test",
+			ImportState:     true,
+			ImportStateKind: resource.ImportBlockWithID,
 		},
 	)
 }

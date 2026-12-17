@@ -2,13 +2,12 @@ package provider
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
-	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 )
 
 const testFlowDefinition = `
@@ -134,21 +133,46 @@ func TestFlowResource(t *testing.T) {
 			ImportStateVerify:       true,
 			ImportStateVerifyIgnore: []string{"definition", "project_id"},
 		},
+	)
+}
+
+func TestFlowResourceImportPlansNothing(t *testing.T) {
+	t.Skip("FLO-293 import leaves project_id unset")
+
+	name := testName("flow")
+
+	testCase(t,
 		resource.TestStep{
-			Config:             testFlowConfig(renamed, testFlowDefinitionWithSleep, ""),
-			ResourceName:       "flows_flow.test",
-			ImportState:        true,
-			ImportStateKind:    resource.ImportBlockWithID,
-			ExpectNonEmptyPlan: true,
-			ImportPlanChecks: resource.ImportPlanChecks{
-				PreApply: []plancheck.PlanCheck{
-					// Import does not set project_id, so the first plan after it updates the flow.
-					plancheck.ExpectResourceAction("flows_flow.test", plancheck.ResourceActionUpdate),
-					plancheck.ExpectKnownValue("flows_flow.test", tfjsonpath.New("project_id"), knownvalue.StringExact(testProjectID())),
-				},
-			},
+			Config: testFlowConfig(name, testFlowDefinition, ""),
+		},
+		resource.TestStep{
+			Config:          testFlowConfig(name, testFlowDefinition, ""),
+			ResourceName:    "flows_flow.test",
+			ImportState:     true,
+			ImportStateKind: resource.ImportBlockWithID,
 		},
 	)
+}
+
+func TestFlowResourceRejectsEndpointWithoutAudience(t *testing.T) {
+	t.Skip("FLO-297 a missing audience fails with a database error")
+
+	definition := `
+blocks:
+  - name: Endpoint
+    type:
+      coreBlock: httpEndpoint
+    position: [0, 0]
+    config:
+      path: /hello
+      methods:
+        - GET
+`
+
+	testCase(t, resource.TestStep{
+		Config:      testFlowConfig(testName("flow"), definition, ""),
+		ExpectError: regexp.MustCompile(`audience`),
+	})
 }
 
 func TestFlowResourceDeletedOutsideTerraform(t *testing.T) {

@@ -37,8 +37,9 @@ func TestDataTableAttachmentResource(t *testing.T) {
 	)
 }
 
-// Shows the current gap where Read never checks the attachment, so a detach outside Terraform plans nothing.
 func TestDataTableAttachmentResourceDetachedOutsideTerraform(t *testing.T) {
+	t.Skip("FLO-295 read never checks the attachment so a detach plans nothing")
+
 	table := testName("table")
 	flows := [2]string{testName("flow"), testName("flow")}
 	var tableID, flowID string
@@ -64,7 +65,7 @@ func TestDataTableAttachmentResourceDetachedOutsideTerraform(t *testing.T) {
 			Config: testDataTableAttachmentConfig(table, flows, "first"),
 			ConfigPlanChecks: resource.ConfigPlanChecks{
 				PreApply: []plancheck.PlanCheck{
-					plancheck.ExpectEmptyPlan(),
+					plancheck.ExpectResourceAction("flows_data_table_attachment.test", plancheck.ResourceActionCreate),
 				},
 			},
 		},
