@@ -24,6 +24,6 @@ jobs:
       - name: Test with coverage
         run: go test -parallel 40 -timeout 30m -coverprofile=coverage.txt -coverpkg=./... ./...
         env:
-          FLOWS_ENDPOINT: ${{ vars.PREPROD_FLOWS_ENDPOINT }}
+          FLOWS_ENDPOINT: ${{ secrets.PREPROD_FLOWS_ENDPOINT }}
           FLOWS_TOKEN: ${{ secrets.PREPROD_FLOWS_TOKEN }}
-          FLOWS_TEST_PROJECT_ID: ${{ vars.PREPROD_FLOWS_TEST_PROJECT_ID }}
+          FLOWS_TEST_PROJECT_ID: ${{ secrets.PREPROD_FLOWS_TEST_PROJECT_ID }}
