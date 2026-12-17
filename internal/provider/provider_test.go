@@ -50,3 +50,10 @@ provider "flows" {
 func testProjectID() string {
 	return os.Getenv("FLOWS_TEST_PROJECT_ID")
 }
+
+func testProviderData() FlowsProviderConfiguredData {
+	return FlowsProviderConfiguredData{
+		Endpoint: os.Getenv("FLOWS_ENDPOINT"),
+		Token:    os.Getenv("FLOWS_TOKEN"),
+	}
+}
