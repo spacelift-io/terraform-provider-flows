@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -49,6 +50,10 @@ provider "flows" {
 
 func testProjectID() string {
 	return os.Getenv("FLOWS_TEST_PROJECT_ID")
+}
+
+func testName(prefix string) string {
+	return fmt.Sprintf("tf-test-%s-%s", prefix, acctest.RandString(8))
 }
 
 func testProviderData() FlowsProviderConfiguredData {
