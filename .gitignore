@@ -4,7 +4,7 @@
 *.dll
 *.so
 *.dylib
-/terraform-provider-spacelift
+/terraform-provider-flows
 
 # Test binary, build with `go test -c`
 *.test
